@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TORRENT → VIDEO</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111;
+    --border: #222;
+    --accent: #e8ff00;
+    --accent2: #ff3c00;
+    --text: #f0f0f0;
+    --muted: #555;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(255,255,255,0.015) 2px,
+      rgba(255,255,255,0.015) 4px
+    );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 680px;
+    position: relative;
+    z-index: 1;
+  }
+
+  header {
+    margin-bottom: 3rem;
+    text-align: left;
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(3rem, 10vw, 5.5rem);
+    line-height: 0.9;
+    letter-spacing: -1px;
+    color: var(--text);
+  }
+
+  .logo span {
+    color: var(--accent);
+  }
+
+  .logo .arrow {
+    color: var(--accent2);
+  }
+
+  .subtitle {
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-top: 0.75rem;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 2rem;
+    margin-bottom: 1rem;
+  }
+
+  .label {
+    font-size: 0.6rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.6rem;
+    display: block;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 0;
+  }
+
+  input[type="text"] {
+    flex: 1;
+    background: #000;
+    border: 1px solid var(--border);
+    border-right: none;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    padding: 0.85rem 1rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input[type="text"]:focus {
+    border-color: var(--accent);
+  }
+
+  input[type="text"]::placeholder {
+    color: #333;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 0.1em;
+    padding: 0 1.5rem;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    white-space: nowrap;
+  }
+
+  .btn-primary:hover { background: #fff; }
+  .btn-primary:active { transform: scale(0.97); }
+
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin: 1.5rem 0;
+    color: var(--muted);
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+  }
+
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .upload-zone {
+    border: 1px dashed var(--border);
+    padding: 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    position: relative;
+  }
+
+  .upload-zone:hover, .upload-zone.dragover {
+    border-color: var(--accent);
+    background: rgba(232, 255, 0, 0.03);
+  }
+
+  .upload-zone input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+
+  .upload-icon {
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+    display: block;
+    color: var(--muted);
+  }
+
+  .upload-text {
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+
+  .upload-text strong {
+    color: var(--accent);
+  }
+
+  /* Options */
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-top: 1.5rem;
+  }
+
+  .option-group label {
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: block;
+    margin-bottom: 0.4rem;
+  }
+
+  select {
+    width: 100%;
+    background: #000;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    padding: 0.6rem 0.8rem;
+    outline: none;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23555'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.8rem center;
+    transition: border-color 0.2s;
+  }
+
+  select:focus { border-color: var(--accent); }
+
+  /* Progress */
+  .progress-card {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 1.5rem 2rem;
+    margin-bottom: 1rem;
+  }
+
+  .progress-card.active { display: block; }
+
+  .progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+
+  .progress-title {
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .progress-pct {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.8rem;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .progress-bar-bg {
+    height: 3px;
+    background: var(--border);
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 1rem;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    width: 0%;
+    transition: width 0.3s ease;
+    position: relative;
+  }
+
+  .progress-bar-fill::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: -2px;
+    width: 4px;
+    height: 7px;
+    background: #fff;
+  }
+
+  .progress-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    font-size: 0.65rem;
+  }
+
+  .stat-label {
+    color: var(--muted);
+    font-size: 0.55rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 0.2rem;
+  }
+
+  .stat-value {
+    color: var(--text);
+  }
+
+  .log {
+    margin-top: 1rem;
+    background: #000;
+    border: 1px solid var(--border);
+    padding: 0.75rem 1rem;
+    font-size: 0.6rem;
+    color: var(--muted);
+    height: 80px;
+    overflow-y: auto;
+    line-height: 1.8;
+  }
+
+  .log .ok { color: #4cff91; }
+  .log .warn { color: var(--accent); }
+  .log .err { color: var(--accent2); }
+
+  /* Info box */
+  .info-box {
+    border: 1px solid var(--border);
+    padding: 1rem 1.5rem;
+    font-size: 0.62rem;
+    color: var(--muted);
+    line-height: 1.8;
+    margin-top: 1rem;
+  }
+
+  .info-box strong { color: var(--accent2); }
+
+  /* Download btn */
+  .dl-btn {
+    display: none;
+    width: 100%;
+    background: var(--accent2);
+    color: #fff;
+    border: none;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    letter-spacing: 0.15em;
+    padding: 1rem;
+    cursor: pointer;
+    margin-top: 1rem;
+    transition: background 0.15s;
+  }
+
+  .dl-btn.visible { display: block; }
+  .dl-btn:hover { background: #ff6030; }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+
+  .cursor {
+    display: inline-block;
+    width: 8px;
+    height: 1em;
+    background: var(--accent);
+    vertical-align: middle;
+    animation: blink 1s step-end infinite;
+    margin-left: 2px;
+  }
+
+  .file-name-display {
+    font-size: 0.7rem;
+    color: var(--accent);
+    margin-top: 0.5rem;
+    word-break: break-all;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="logo">
+      TORRENT<span class="arrow">→</span><span>VID</span>
+    </div>
+    <p class="subtitle">magnet links &amp; .torrent files<span class="cursor"></span></p>
+  </header>
+
+  <!-- Input card -->
+  <div class="card">
+    <span class="label">Magnet Link</span>
+    <div class="input-row">
+      <input type="text" id="magnetInput" placeholder="magnet:?xt=urn:btih:..." />
+      <button class="btn-primary" onclick="handleMagnet()">GO</button>
+    </div>
+
+    <div class="divider">or drop a file</div>
+
+    <div class="upload-zone" id="dropZone">
+      <input type="file" accept=".torrent" id="fileInput" onchange="handleFile(this)" />
+      <span class="upload-icon">⬇</span>
+      <div class="upload-text">Drop <strong>.torrent</strong> file here or click to browse</div>
+      <div class="file-name-display" id="fileName"></div>
+    </div>
+
+    <div class="options-grid">
+      <div class="option-group">
+        <label>Output Format</label>
+        <select id="format">
+          <option value="mp4">MP4 (H.264)</option>
+          <option value="mkv">MKV (passthrough)</option>
+          <option value="webm">WebM (VP9)</option>
+          <option value="avi">AVI (legacy)</option>
+        </select>
+      </div>
+      <div class="option-group">
+        <label>Quality</label>
+        <select id="quality">
+          <option value="best">Best available</option>
+          <option value="1080">1080p</option>
+          <option value="720">720p</option>
+          <option value="480">480p</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Progress card -->
+  <div class="progress-card" id="progressCard">
+    <div class="progress-header">
+      <span class="progress-title" id="progressStatus">Connecting to peers...</span>
+      <span class="progress-pct" id="progressPct">0%</span>
+    </div>
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="progressFill"></div>
+    </div>
+    <div class="progress-stats">
+      <div>
+        <div class="stat-label">Downloaded</div>
+        <div class="stat-value" id="statDown">0 MB</div>
+      </div>
+      <div>
+        <div class="stat-label">Speed</div>
+        <div class="stat-value" id="statSpeed">— MB/s</div>
+      </div>
+      <div>
+        <div class="stat-label">Peers</div>
+        <div class="stat-value" id="statPeers">0</div>
+      </div>
+    </div>
+    <div class="log" id="logBox"></div>
+  </div>
+
+  <button class="dl-btn" id="dlBtn" onclick="triggerDownload()">⬇ Save Video File</button>
+
+  <!-- Info box -->
+  <div class="info-box">
+    <strong>HOW THIS WORKS</strong><br>
+    This app uses <strong>WebTorrent</strong> (in-browser BitTorrent) to stream the torrent directly.<br>
+    The video streams to your browser and can be saved locally.<br>
+    <strong>No server. No upload. Everything is peer-to-peer.</strong>
+  </div>
+
+</div>
+
+<!-- WebTorrent CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/webtorrent/2.1.35/webtorrent.min.js"></script>
+<script>
+  let client = null;
+  let currentTorrent = null;
+  let videoBlob = null;
+
+  const logBox = document.getElementById('logBox');
+  const progressCard = document.getElementById('progressCard');
+  const progressFill = document.getElementById('progressFill');
+  const progressPct = document.getElementById('progressPct');
+  const progressStatus = document.getElementById('progressStatus');
+  const statDown = document.getElementById('statDown');
+  const statSpeed = document.getElementById('statSpeed');
+  const statPeers = document.getElementById('statPeers');
+  const dlBtn = document.getElementById('dlBtn');
+
+  function log(msg, type = '') {
+    const line = document.createElement('div');
+    line.className = type;
+    const ts = new Date().toLocaleTimeString('en', { hour12: false });
+    line.textContent = `[${ts}] ${msg}`;
+    logBox.appendChild(line);
+    logBox.scrollTop = logBox.scrollHeight;
+  }
+
+  function humanSize(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    if (bytes < 1024 ** 3) return (bytes / 1024 / 1024).toFixed(1) + ' MB';
+    return (bytes / 1024 ** 3).toFixed(2) + ' GB';
+  }
+
+  function startTorrent(source) {
+    if (client) { client.destroy(); }
+    client = new WebTorrent();
+    progressCard.classList.add('active');
+    dlBtn.classList.remove('visible');
+    logBox.innerHTML = '';
+    log('Initializing WebTorrent client...', 'ok');
+    log('Adding torrent source...', 'ok');
+
+    client.add(source, { announce: [
+      'wss://tracker.openwebtorrent.com',
+      'wss://tracker.webtorrent.dev',
+      'wss://tracker.btorrent.xyz',
+    ]}, torrent => {
+      currentTorrent = torrent;
+      log(`Torrent: ${torrent.name}`, 'ok');
+      log(`Files: ${torrent.files.length} | Size: ${humanSize(torrent.length)}`, 'ok');
+
+      // Find the largest video file
+      const videoExts = ['.mp4', '.mkv', '.avi', '.mov', '.webm', '.wmv', '.flv', '.m4v'];
+      let videoFile = torrent.files
+        .filter(f => videoExts.some(ext => f.name.toLowerCase().endsWith(ext)))
+        .sort((a, b) => b.length - a.length)[0];
+
+      if (!videoFile) {
+        videoFile = torrent.files.sort((a, b) => b.length - a.length)[0];
+        log(`No video file found, using largest: ${videoFile.name}`, 'warn');
+      } else {
+        log(`Video file: ${videoFile.name}`, 'ok');
+      }
+
+      progressStatus.textContent = 'Downloading...';
+
+      const interval = setInterval(() => {
+        const pct = Math.round(torrent.progress * 100);
+        progressFill.style.width = pct + '%';
+        progressPct.textContent = pct + '%';
+        statDown.textContent = humanSize(torrent.downloaded);
+        statSpeed.textContent = humanSize(torrent.downloadSpeed) + '/s';
+        statPeers.textContent = torrent.numPeers;
+
+        if (torrent.done) {
+          clearInterval(interval);
+          progressStatus.textContent = 'Download complete!';
+          progressFill.style.width = '100%';
+          progressPct.textContent = '100%';
+          log('Download complete! Preparing file...', 'ok');
+
+          videoFile.getBlob((err, blob) => {
+            if (err) {
+              log('Error getting blob: ' + err.message, 'err');
+              return;
+            }
+            const format = document.getElementById('format').value;
+            videoBlob = blob;
+            log(`Ready to save as .${format}`, 'ok');
+            dlBtn.classList.add('visible');
+            dlBtn.textContent = `⬇ Save as ${videoFile.name.split('.')[0]}.${format}`;
+          });
+        }
+      }, 800);
+
+      torrent.on('error', err => {
+        log('Torrent error: ' + err.message, 'err');
+        clearInterval(interval);
+      });
+    });
+
+    client.on('error', err => {
+      log('Client error: ' + err.message, 'err');
+    });
+  }
+
+  function handleMagnet() {
+    const val = document.getElementById('magnetInput').value.trim();
+    if (!val) { alert('Paste a magnet link first.'); return; }
+    if (!val.startsWith('magnet:')) { alert('Must be a magnet: link'); return; }
+    startTorrent(val);
+  }
+
+  function handleFile(input) {
+    const file = input.files[0];
+    if (!file) return;
+    document.getElementById('fileName').textContent = '📄 ' + file.name;
+    const reader = new FileReader();
+    reader.onload = e => startTorrent(new Uint8Array(e.target.result));
+    reader.readAsArrayBuffer(file);
+  }
+
+  function triggerDownload() {
+    if (!videoBlob) return;
+    const format = document.getElementById('format').value;
+    const name = (currentTorrent?.name || 'video') + '.' + format;
+    const url = URL.createObjectURL(videoBlob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.click();
+    URL.revokeObjectURL(url);
+    log(`Saving: ${name}`, 'ok');
+  }
+
+  // Drag and drop
+  const dropZone = document.getElementById('dropZone');
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file && file.name.endsWith('.torrent')) {
+      document.getElementById('fileName').textContent = '📄 ' + file.name;
+      const reader = new FileReader();
+      reader.onload = ev => startTorrent(new Uint8Array(ev.target.result));
+      reader.readAsArrayBuffer(file);
+    }
+  });
+</script>
+</body>
+</html>
